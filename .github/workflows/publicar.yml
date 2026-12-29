@@ -39,7 +39,7 @@ jobs:
             -o APT::FTPArchive::Release::Description="Mi fuente de Cydia" \
             release . > /tmp/Release
           mv /tmp/Release Release
-          echo '<h1>Mi Repo</h1><p>Agrega esta URL en Cydia, Sileo o Zebra.</p>' > index.html
+          python3 ../pagina.py
           cat Release Packages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
