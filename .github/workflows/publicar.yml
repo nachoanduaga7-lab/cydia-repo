@@ -1,0 +1,49 @@
+name: Publicar repo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar Packages y Release
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev apt-utils bzip2
+          mkdir -p site/debs
+          find debs -name '*.deb' -exec cp {} site/debs/ \;
+          if [ -f CydiaIcon.png ]; then cp CydiaIcon.png site/; fi
+          cd site
+          dpkg-scanpackages -m debs /dev/null > Packages
+          bzip2 -kf Packages
+          gzip -kf Packages
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="Mi Repo" \
+            -o APT::FTPArchive::Release::Label="Mi Repo" \
+            -o APT::FTPArchive::Release::Suite="stable" \
+            -o APT::FTPArchive::Release::Version="1.0" \
+            -o APT::FTPArchive::Release::Codename="ios" \
+            -o APT::FTPArchive::Release::Architectures="iphoneos-arm iphoneos-arm64" \
+            -o APT::FTPArchive::Release::Components="main" \
+            -o APT::FTPArchive::Release::Description="Mi fuente de Cydia" \
+            release . > /tmp/Release
+          mv /tmp/Release Release
+          echo '<h1>Mi Repo</h1><p>Agrega esta URL en Cydia, Sileo o Zebra.</p>' > index.html
+          cat Release Packages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
